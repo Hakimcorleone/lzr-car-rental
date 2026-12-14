@@ -45,6 +45,7 @@ export function PriceLines({ q, className }) {
     <div className={cn('space-y-1.5 text-sm', className)}>
       {q.full > 0 && <Row l={`Sewa ${q.full} hari × ${rm(q.daily)}`} v={rm(q.full * q.daily)} />}
       {q.half > 0 && <Row l="Separuh hari (sampai 12 jam)" v={rm(q.halfRate)} />}
+      {q.discount > 0 && <Row l={`Diskaun ${q.discountDays} hari ke atas (${q.discountPct}%)`} v={`-${rm(q.discount)}`} good />}
       {q.fees.map((x) => <Row key={x.name} l={x.name} v={x.tbc ? 'Ikut kawasan' : rm(x.amount)} muted />)}
     </div>
   )

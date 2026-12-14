@@ -1,0 +1,5 @@
+# Search engines read robots.txt only at the root of a domain. This file takes effect once the site runs on LZR's own domain.
+User-agent: *
+Allow: /
+
+Sitemap: https://hakimcorleone.github.io/lzr-car-rental/sitemap.xml

@@ -7,7 +7,7 @@ export const BIZ = {
   short: 'LZR Kereta Sewa',
   area: 'Puncak Alam',
   wa: '601112230107',
-  phone: '011-1223 0107',
+  phone: '01112230107',
   open: 8, close: 22,       // times offered in the booking form (sample)
   bufferHours: 2,           // cleaning and checking time between two rentals of the same car
   graceMins: 0,
@@ -18,6 +18,10 @@ export const BIZ = {
   alcoholFee: 5000,         // alcohol smell or vomit
   deposit: 10000,           // RM100, paid when booking
   refundDays: 5,            // deposit back within 5 working days of return
+  // From LZR's poster: "Lebih hari, lebih murah". Percentages are sample values for the demo.
+  longStay: [[7, 15], [3, 10]], // [minimum full days, % off the rental]
+  address: 'Bandar Puncak Alam, 42300 Selangor',
+  url: 'https://hakimcorleone.github.io/lzr-car-rental/',
 }
 
 export const LOCATIONS = [
@@ -76,11 +80,14 @@ export function quote({ carId, pickupAt, returnAt, pickupLoc = 'office', returnL
   let full = Math.floor(h / 24); let rem = h - full * 24; let half = 0
   if (rem > 0.01) { if (rem <= 12) half = 1; else full++ }
   if (!full && !half) half = 1
-  const rental = full * c.daily + half * c.half
+  const gross = full * c.daily + half * c.half
+  const tier = BIZ.longStay.find(([d]) => full >= d)
+  const discount = tier ? Math.round((gross * tier[1]) / 100 / 100) * 100 : 0
+  const rental = gross - discount
   const needsDelivery = pickupLoc === 'delivery' || returnLoc === 'delivery'
   const fees = needsDelivery ? [{ name: 'Caj hantar / ambil kereta', amount: deliveryFee ?? 0, tbc: deliveryFee == null }] : []
   const total = rental + fees.reduce((a, x) => a + x.amount, 0)
-  return { full, half, days: full + half / 2, daily: c.daily, halfRate: c.half, rental, fees, feeTbc: fees.some((x) => x.tbc), total, deposit: BIZ.deposit }
+  return { full, half, days: full + half / 2, daily: c.daily, halfRate: c.half, gross, discount, discountPct: tier ? tier[1] : 0, discountDays: tier ? tier[0] : 0, rental, fees, feeTbc: fees.some((x) => x.tbc), total, deposit: BIZ.deposit }
 }
 export const fmtDays = (q) => [q.full && `${q.full} hari`, q.half && 'separuh hari'].filter(Boolean).join(' + ')
 
@@ -105,7 +112,7 @@ export function receiptSvg(ref, amount) {
 }
 
 /* ---------- seed data ---------- */
-const KEY = 'lzr-v4'
+const KEY = 'lzr-v5'
 function seed() {
   let r = 7; const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647)
   const pick = (a) => a[Math.floor(rnd() * a.length)]
@@ -113,18 +120,19 @@ function seed() {
   const car = (id, plate, name, year, cat, body, color, seats, bags, daily, half, km, extra = {}) =>
     ({ id, plate, name, year, cat, body, color, seats, bags, trans: 'Auto', fuel: 'Petrol', daily, half, mileage: km, status: 'active', note: '',
       roadtax: addDays(90 + Math.floor(rnd() * 200)), insurance: addDays(90 + Math.floor(rnd() * 200)), ...extra })
+  // Perodua line-up as on LZR's poster (Axia, Bezza, Myvi, Alza). Plates, years and rates are sample values.
   const cars = [
     car('c1', 'VKB 2381', 'Perodua Axia', 2023, 'Hatchback', 'hatch', '#cbd5e1', 5, 1, 8000, 5000, 21000),
-    car('c2', 'VLA 7720', 'Perodua Myvi', 2024, 'Hatchback', 'hatch', '#dc2626', 5, 2, 10000, 6000, 14000),
-    car('c3', 'WC 5524 K', 'Perodua Myvi', 2022, 'Hatchback', 'hatch', '#f8fafc', 5, 2, 9000, 5500, 41000),
-    car('c4', 'VJT 1093', 'Perodua Bezza', 2023, 'Sedan', 'sedan', '#64748b', 5, 3, 9000, 5500, 26000, { roadtax: addDays(12) }),
-    car('c5', 'VMB 4416', 'Proton Saga', 2024, 'Sedan', 'sedan', '#1d4ed8', 5, 3, 9000, 5500, 9000),
-    car('c6', 'VKP 8801', 'Honda City', 2023, 'Sedan', 'sedan', '#f8fafc', 5, 3, 15000, 9000, 30000),
-    car('c7', 'WD 3307 F', 'Toyota Vios', 2022, 'Sedan', 'sedan', '#1f2937', 5, 3, 14000, 8500, 45000, { insurance: addDays(20) }),
+    car('c2', 'VLA 7720', 'Perodua Myvi', 2024, 'Hatchback', 'hatch', '#475569', 5, 2, 11000, 7000, 14000),
+    car('c3', 'WC 5524 K', 'Perodua Myvi', 2022, 'Hatchback', 'hatch', '#cbd5e1', 5, 2, 10000, 6000, 41000),
+    car('c4', 'VJT 1093', 'Perodua Bezza', 2023, 'Sedan', 'sedan', '#475569', 5, 3, 10000, 6000, 26000, { roadtax: addDays(12) }),
+    car('c5', 'VMB 4416', 'Perodua Axia', 2024, 'Hatchback', 'hatch', '#475569', 5, 1, 9000, 5500, 9000),
+    car('c6', 'VKP 8801', 'Perodua Bezza', 2024, 'Sedan', 'sedan', '#cbd5e1', 5, 3, 11000, 6500, 30000),
+    car('c7', 'WD 3307 F', 'Perodua Axia', 2022, 'Hatchback', 'hatch', '#f8fafc', 5, 1, 8000, 5000, 45000, { insurance: addDays(20) }),
     car('c8', 'VLM 6620', 'Perodua Alza', 2024, 'MPV', 'mpv', '#cbd5e1', 7, 3, 16000, 10000, 12000),
-    car('c9', 'VKR 1150', 'Proton X50', 2023, 'SUV', 'suv', '#7f1d1d', 5, 3, 20000, 12000, 22000),
-    car('c10', 'WB 9078 H', 'Toyota Innova', 2022, 'MPV', 'mpv', '#1f2937', 8, 4, 25000, 15000, 52000),
-    car('c11', 'VHD 4432', 'Hyundai Starex', 2021, 'Van', 'van', '#f8fafc', 11, 5, 35000, 20000, 88000, { status: 'maintenance', note: 'Tukar tayar dan servis brek' }),
+    car('c9', 'VKR 1150', 'Perodua Myvi', 2023, 'Hatchback', 'hatch', '#1f2937', 5, 2, 11000, 6500, 22000),
+    car('c10', 'WB 9078 H', 'Perodua Alza', 2023, 'MPV', 'mpv', '#475569', 7, 3, 15000, 9500, 52000),
+    car('c11', 'VHD 4432', 'Perodua Bezza', 2021, 'Sedan', 'sedan', '#f8fafc', 5, 3, 9000, 5500, 88000, { status: 'maintenance', note: 'Tukar tayar dan servis brek' }),
   ]
   const PEOPLE = [
     ['Ahmad Faizal bin Rahman', '60123341201', '900412105531', 'No 14, Jalan Laman 2, Bandar Puncak Alam', ['Rahman bin Ali', 'Bapa', '60193320011'], false],
@@ -208,7 +216,7 @@ function set(next) {
   try { localStorage.setItem(KEY, JSON.stringify(next)) } catch { return false }
   state = next; subs.forEach((f) => f()); return true
 }
-export const useDB = () => useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f) }, () => state)
+export const useDB = () => useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f) }, () => state, () => state)
 export const carOf = (id) => state?.cars.find((c) => c.id === id)
 function quoteWith(cars, req) { const prev = state; state = { cars }; try { return quote(req) } finally { state = prev } }
 

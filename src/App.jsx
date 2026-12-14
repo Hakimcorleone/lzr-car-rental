@@ -11,6 +11,7 @@ const ROLES = [['customer', User, 'Customer'], ['owner', Briefcase, 'Owner'], ['
 
 export default function App() {
   const [role, setRole] = useState(() => {
+    if (typeof window === 'undefined') return 'customer' // build-time prerender
     const h = location.hash.slice(1)
     if (ROLES.some(([v]) => v === h)) return h
     return localStorage.getItem('lzr-role') || 'customer'

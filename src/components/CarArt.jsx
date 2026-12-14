@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { cn } from '@/lib/utils'
 
 // Side-view car drawings by body type, coloured per car. No external images to break.
 // door: x positions of door seams; belt: y of the window line; mirror: x of the front window corner.
@@ -67,4 +68,10 @@ export function CarArt({ body = 'sedan', color = '#cbd5e1', className, title }) 
       ))}
     </svg>
   )
+}
+
+// The car's own photo when the owner has uploaded one, otherwise the drawing.
+export function CarPic({ car, className, photoClass }) {
+  if (car.photo) return <img src={car.photo} alt={car.name} loading="lazy" className={cn('rounded-lg bg-muted object-cover', photoClass)} />
+  return <CarArt body={car.body} color={car.color} title={car.name} className={className} />
 }

@@ -8,8 +8,8 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { toast } from '@/components/ui/toast'
 import { cn } from '@/lib/utils'
 import { BIZ, CATS, STATUS, addDays, carAlerts, carOf, db, earned, fmtD, fmtDT, fmtDays, fmtIC, fmtT, iso, isOverdue, rm, today, useDB, utilisation, waLink } from '@/store'
-import { CarArt } from '@/components/CarArt'
-import { Logo, Stat } from '@/components/shared'
+import { CarPic } from '@/components/CarArt'
+import { FileDrop, Logo, Stat } from '@/components/shared'
 import { BookingDialog } from '@/components/ops'
 
 const monthKey = (s) => s.slice(0, 7)
@@ -178,7 +178,14 @@ function CarDialog({ car, onClose }) {
     <Dialog open onOpenChange={onClose}>
       <DialogContent onClose={onClose} className="sm:max-w-2xl">
         <DialogTitle>{car.id ? `Kemas kini ${car.name}` : 'Tambah kereta'}</DialogTitle>
-        <div className="mt-4 flex items-center gap-4 rounded-lg bg-muted/60 p-3"><CarArt body={f.body} color={f.color} className="w-40" /><div className="flex flex-wrap gap-1.5">{['#f8fafc', '#cbd5e1', '#64748b', '#1f2937', '#dc2626', '#7f1d1d', '#1d4ed8'].map((c) => <button key={c} type="button" aria-label={`Warna ${c}`} onClick={() => up({ color: c })} className={cn('size-7 rounded-full border-2', f.color === c ? 'border-primary' : 'border-white shadow')} style={{ background: c }} />)}</div></div>
+        <div className="mt-4 grid gap-4 rounded-lg bg-muted/60 p-3 sm:grid-cols-[176px_1fr] sm:items-center">
+          <CarPic car={f} className="w-44" photoClass="aspect-[16/10] w-44" />
+          <div className="space-y-3">
+            <FileDrop id="c-photo" label={f.photo ? 'Gambar kereta' : 'Upload gambar kereta'} hint="Gambar sisi atau depan, latar bersih" value={f.photo} onFile={(img, err) => (img ? up({ photo: img }) : toast.error(err))} />
+            {f.photo ? <button type="button" className="text-xs font-semibold text-muted-foreground underline" onClick={() => up({ photo: null })}>Buang gambar, guna lukisan</button>
+              : <div className="flex flex-wrap items-center gap-1.5"><span className="mr-1 text-xs text-muted-foreground">Warna lukisan</span>{['#f8fafc', '#cbd5e1', '#64748b', '#1f2937', '#dc2626', '#7f1d1d', '#1d4ed8'].map((c) => <button key={c} type="button" aria-label={`Warna ${c}`} onClick={() => up({ color: c })} className={cn('size-6 rounded-full border-2', f.color === c ? 'border-primary' : 'border-white shadow')} style={{ background: c }} />)}</div>}
+          </div>
+        </div>
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
           {F({ k: 'name', l: 'Model' })}{F({ k: 'plate', l: 'No. plat' })}{F({ k: 'year', l: 'Tahun', type: 'number' })}
           <div className="space-y-1.5"><Label htmlFor="c-cat" className="text-xs text-muted-foreground">Jenis</Label><NativeSelect id="c-cat" value={f.cat} onChange={(e) => up({ cat: e.target.value, body: BODY[e.target.value] })}>{CATS.map((x) => <option key={x}>{x}</option>)}</NativeSelect></div>
@@ -208,10 +215,10 @@ function Fleet() {
           const now = mine.find((b) => b.status === 'ongoing')
           return (
             <Card key={c.id}><CardContent className="p-5">
-              <div className="flex items-start gap-3"><CarArt body={c.body} color={c.color} className="w-28 shrink-0" />
+              <div className="flex items-start gap-3"><CarPic car={c} className="w-28 shrink-0" photoClass="h-[72px] w-28 shrink-0" />
                 <div className="min-w-0 flex-1"><p className="font-bold text-navy">{c.name} <span className="font-medium text-muted-foreground">{c.year}</span></p><p className="text-sm text-muted-foreground">{c.plate} · {rm(c.daily)}/hari</p>
                   <div className="mt-1.5">{c.status !== 'active' ? <Badge variant="danger"><Wrench />Dalam servis</Badge> : now ? <Badge variant="ongoing">Disewa hingga {fmtD(now.returnAt)}</Badge> : <Badge variant="ok">Ada di pejabat</Badge>}</div></div>
-                <Button size="icon" variant="ghost" aria-label={`Kemas kini ${c.name}`} onClick={() => setEdit(c)}><Pencil /></Button></div>
+                <Button size="icon" variant="ghost" aria-label={`Kemas kini ${c.name} ${c.plate}`} onClick={() => setEdit(c)}><Pencil /></Button></div>
               <div className="mt-4 grid grid-cols-3 gap-2 text-center text-xs">
                 <div className="rounded-lg bg-muted/60 p-2"><p className="font-bold text-foreground">{c.mileage.toLocaleString('en-MY')}</p><p className="text-muted-foreground">km</p></div>
                 <div className="rounded-lg bg-muted/60 p-2"><p className="font-bold text-foreground">{Math.round(u * 100)}%</p><p className="text-muted-foreground">guna bulan ni</p></div>

@@ -7,7 +7,7 @@ import { NativeSelect } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { addDays, carOf, fmtD, fmtT, isOverdue, mapsLink, messages, today, useDB, waLink, where } from '@/store'
 import { Logo } from '@/components/shared'
-import { CarArt } from '@/components/CarArt'
+import { CarPic } from '@/components/CarArt'
 import { BookingDialog, STAFF } from '@/components/ops'
 
 function Job({ kind, b, open }) {
@@ -17,7 +17,7 @@ function Job({ kind, b, open }) {
   return (
     <Card className={cn(late && 'border-red-300')}><CardContent className="p-4">
       <div className="flex items-start gap-3">
-        <CarArt body={c.body} color={c.color} className="w-20 shrink-0" />
+        <CarPic car={c} className="w-20 shrink-0" photoClass="h-14 w-20 shrink-0" />
         <div className="min-w-0 flex-1">
           <p className={cn('text-xs font-bold uppercase tracking-wide', late ? 'text-red-600' : kind === 'out' ? 'text-sky-700' : 'text-violet-700')}>{fmtT(when)} · {kind === 'out' ? 'Serah' : 'Terima'}{late && ' · lewat'}</p>
           <p className="truncate font-bold text-navy">{c.name} · {c.plate}</p>

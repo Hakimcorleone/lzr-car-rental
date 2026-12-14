@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ArrowLeft, ArrowRight, Ban, Briefcase, CalendarClock, CalendarDays, Car, Check, CheckCircle2, Cigarette, Clock, FileCheck2, Fuel, GraduationCap, KeyRound, MapPin, MessageCircle, Phone, Search, Truck, Users, Wallet } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BadgePercent, Ban, Briefcase, CalendarClock, CalendarDays, Car, Check, CheckCircle2, Cigarette, Clock, FileCheck2, Fuel, Gauge, GraduationCap, KeyRound, MapPin, Sparkles, Wrench, MessageCircle, Phone, Search, Truck, Users, Wallet } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -8,9 +8,10 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { toast } from '@/components/ui/toast'
 import { cn } from '@/lib/utils'
 import { BIZ, CATS, LOCATIONS, STATUS, TIMES, addDays, carOf, db, docSvg, fmtD, fmtDT, fmtDays, icDigits, ageFromIC, normPhone, quote, receiptSvg, rm, today, useDB, validPhone, waLink } from '@/store'
-import { CarArt } from '@/components/CarArt'
+import { CarArt, CarPic } from '@/components/CarArt'
 import { FileDrop, Logo, PriceLines } from '@/components/shared'
 import { TERMS } from '@/components/ops'
+import { ABOUT, FAQ, MODELS } from '@/content'
 
 const ask = (t = 'Salam, nak tanya pasal sewa kereta') => waLink(BIZ.wa, t)
 const defaultTrip = () => ({ loc: 'office', address: '', destination: '', pDate: addDays(1), pTime: '10:00', rDate: addDays(3), rTime: '10:00' })
@@ -31,6 +32,7 @@ function Header() {
         <Logo />
         <nav className="hidden items-center gap-7 text-sm font-semibold text-muted-foreground md:flex">
           <a href="#kereta" className="hover:text-foreground">Kereta</a>
+          <a href="#kenapa" className="hover:text-foreground">Kenapa LZR</a>
           <a href="#cara" className="hover:text-foreground">Cara sewa</a>
           <a href="#syarat" className="hover:text-foreground">Terma</a>
           <a href="#faq" className="hover:text-foreground">Soalan lazim</a>
@@ -78,10 +80,10 @@ function Hero({ trip, setTrip, onSearch }) {
           <div>
             <Badge className="mb-5 border-white/20 bg-white/10 text-white"><MapPin />Puncak Alam & kawasan sekitar</Badge>
             <h1 className="text-4xl font-extrabold leading-[1.04] tracking-tight md:text-[58px]">Kereta sewa <span className="text-[oklch(0.68_0.2_27)]">Puncak Alam.</span></h1>
-            <p className="mt-5 max-w-lg text-lg text-white/75">Tengok kereta yang kosong ikut tarikh anda, tempah online dan upload dokumen terus dari telefon. Tak perlu taip borang dalam WhatsApp.</p>
+            <p className="mt-5 max-w-lg text-lg text-white/75">Sewa {MODELS} di Bandar Puncak Alam. Tengok kereta yang kosong ikut tarikh, tempah online dan upload dokumen terus dari telefon.</p>
             <div className="mt-7 flex flex-wrap gap-2">
-              {[[Wallet, `Deposit ${rm(BIZ.deposit)} sahaja`], [GraduationCap, 'Pelajar dialu-alukan'], [Truck, 'Hantar ke lokasi anda']].map(([I, t]) => (
-                <span key={t} className="flex items-center gap-2 rounded-full border border-white/12 bg-white/[.06] px-3.5 py-1.5 text-sm font-medium text-white/90"><I className="size-4 text-sun" />{t}</span>
+              {[[Gauge, 'Unlimited KM'], [Wallet, `Deposit ${rm(BIZ.deposit)} sahaja`], [BadgePercent, 'Lebih hari, lebih murah'], [GraduationCap, 'Pelajar dialu-alukan']].map(([I, t]) => (
+                <span key={t} className="flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[.06] px-3 py-1.5 text-[13px] font-medium text-white/90 sm:gap-2 sm:px-3.5 sm:text-sm"><I className="size-4 text-sun" />{t}</span>
               ))}
             </div>
           </div>
@@ -128,7 +130,7 @@ function Fleet({ trip, onPick }) {
           <p className="mt-2 text-muted-foreground">{err || `${fmtDT(p)} hingga ${fmtDT(r)} · ${days}`}</p>
         </div>
         <div className="flex flex-wrap gap-1.5">
-          {['Semua', ...CATS].map((x) => <Button key={x} size="sm" variant={cat === x ? 'default' : 'outline'} onClick={() => setCat(x)} aria-pressed={cat === x}>{x}</Button>)}
+          {['Semua', ...CATS.filter((x) => cars.some((c) => c.cat === x))].map((x) => <Button key={x} size="sm" variant={cat === x ? 'default' : 'outline'} onClick={() => setCat(x)} aria-pressed={cat === x}>{x}</Button>)}
         </div>
       </div>
       {!avail.length && <p className="rounded-xl border border-dashed p-8 text-center text-muted-foreground">Tiada kereta {cat === 'Semua' ? '' : cat + ' '}kosong pada tarikh ni. Cuba tukar tarikh, atau <a className="font-semibold text-primary underline" href={ask(`Salam, ada kereta kosong ${fmtDT(p)} hingga ${fmtDT(r)}?`)} target="_blank" rel="noopener">tanya kami di WhatsApp</a>.</p>}
@@ -137,8 +139,9 @@ function Fleet({ trip, onPick }) {
           const q = !err && quote(req(c.id, trip))
           return (
             <Card key={c.id} className="group flex flex-col overflow-hidden transition hover:-translate-y-0.5 hover:shadow-lg">
-              <div className="relative bg-[radial-gradient(ellipse_at_50%_90%,#e2e8f0,#f8fafc_70%)] px-6 pt-8 pb-1">
-                <CarArt body={c.body} color={c.color} title={c.name} className="w-full transition duration-300 group-hover:scale-[1.03]" />
+              <div className={cn('relative grid aspect-[16/10] place-items-center overflow-hidden', !c.photo && 'bg-[radial-gradient(ellipse_at_50%_85%,#e2e8f0,#f8fafc_70%)] px-6 pt-6')}>
+                {c.photo ? <img src={c.photo} alt={`Sewa ${c.name} Puncak Alam`} loading="lazy" className="size-full object-cover transition duration-300 group-hover:scale-[1.03]" />
+                  : <CarArt body={c.body} color={c.color} title={c.name} className="w-full transition duration-300 group-hover:scale-[1.03]" />}
                 <Badge variant="secondary" className="absolute left-3 top-3 bg-white">{c.cat}</Badge>
                 {!err && <Badge variant="ok" className="absolute right-3 top-3"><Check />Kosong</Badge>}
               </div>
@@ -155,7 +158,7 @@ function Fleet({ trip, onPick }) {
                 </div>
                 <div className="mt-auto pt-5">
                   <div className="flex items-center justify-between gap-3 rounded-lg bg-secondary/70 py-2 pl-3 pr-2">
-                    <div className="leading-tight">{q ? <><p className="text-xs text-muted-foreground">Jumlah {fmtDays(q)}</p><p className="text-lg font-extrabold text-navy">{rm(q.total)}</p></> : <p className="text-sm text-muted-foreground">Pilih tarikh untuk harga</p>}</div>
+                    <div className="leading-tight">{q ? <><p className="text-xs text-muted-foreground">Jumlah {fmtDays(q)}{q.discount > 0 && <span className="ml-1.5 font-semibold text-emerald-700">jimat {rm(q.discount)}</span>}</p><p className="text-lg font-extrabold text-navy">{rm(q.total)}</p></> : <p className="text-sm text-muted-foreground">Pilih tarikh untuk harga</p>}</div>
                     <Button onClick={() => onPick(c.id)}>Pilih<ArrowRight /></Button>
                   </div>
                 </div>
@@ -170,7 +173,7 @@ function Fleet({ trip, onPick }) {
           <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
             {taken.map(({ c }) => (
               <div key={c.id} className="flex items-center gap-3 rounded-xl border bg-white p-2.5 pr-3">
-                <CarArt body={c.body} color={c.color} title={c.name} className="w-20 shrink-0 opacity-60 grayscale-[.4]" />
+                <CarPic car={c} className="w-20 shrink-0 opacity-60 grayscale-[.4]" photoClass="h-12 w-20 shrink-0 opacity-60 grayscale" />
                 <div className="min-w-0 flex-1 leading-tight"><p className="truncate text-sm font-semibold text-navy">{c.name}</p><p className="text-xs text-muted-foreground">{rm(c.daily)}/hari</p></div>
                 <span className="text-xs font-semibold text-muted-foreground">{c.status !== 'active' ? 'Servis' : 'Penuh'}</span>
               </div>
@@ -178,7 +181,41 @@ function Fleet({ trip, onPick }) {
           </div>
         </div>
       )}
-      <p className="mt-6 text-sm text-muted-foreground">Separuh hari: sampai 12 jam. Deposit {rm(BIZ.deposit)} dibayar masa tempah dan dikembalikan dalam {BIZ.refundDays} hari bekerja selepas kereta dipulangkan. Harga sewa ialah contoh untuk demo.</p>
+      <p className="mt-6 text-sm text-muted-foreground">Semua kereta unlimited KM. Separuh hari: sampai 12 jam. Lebih hari, lebih murah: diskaun {BIZ.longStay[1][1]}% untuk {BIZ.longStay[1][0]} hari ke atas, {BIZ.longStay[0][1]}% untuk {BIZ.longStay[0][0]} hari ke atas. Deposit {rm(BIZ.deposit)} dikembalikan dalam {BIZ.refundDays} hari bekerja selepas kereta dipulangkan. Harga dan diskaun ialah contoh untuk demo.</p>
+    </section>
+  )
+}
+
+function WhyLZR() {
+  const pts = [
+    [Gauge, 'Unlimited KM', 'Tiada had jarak. Balik kampung, outstation atau ulang-alik kampus, harga sama.'],
+    [Wrench, 'Kereta servis on time', 'Setiap kereta diservis ikut jadual dan diperiksa sebelum diserahkan.'],
+    [Sparkles, 'Kebanyakan kereta baru', `${MODELS}, kebanyakannya model terkini.`],
+    [Wallet, 'Deposit rendah', `Deposit ${rm(BIZ.deposit)} sahaja, dipulangkan dalam ${BIZ.refundDays} hari bekerja.`],
+    [BadgePercent, 'Lebih hari, lebih murah', `Diskaun ${BIZ.longStay[1][1]}% untuk ${BIZ.longStay[1][0]} hari ke atas dan ${BIZ.longStay[0][1]}% untuk ${BIZ.longStay[0][0]} hari ke atas.`],
+    [Truck, 'Hantar ke lokasi anda', 'Ambil sendiri di Bandar Puncak Alam atau kami hantar ke rumah dan kolej kediaman.'],
+  ]
+  return (
+    <section id="kenapa" className="scroll-mt-28 mx-auto max-w-6xl px-5 py-20">
+      <div className="grid gap-10 lg:grid-cols-[1fr_1.4fr]">
+        <div>
+          <p className="text-sm font-bold uppercase tracking-[.14em] text-primary">Kenapa LZR</p>
+          <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-navy md:text-4xl">Sewa kereta murah di Puncak Alam</h2>
+          <p className="mt-4 text-muted-foreground">{ABOUT}</p>
+          <div className="mt-6 flex flex-wrap gap-2">
+            <Button href="#kereta">Tengok kereta kosong<ArrowRight /></Button>
+            <Button variant="whatsapp" href={ask()} target="_blank" rel="noopener"><MessageCircle />WhatsApp {BIZ.phone}</Button>
+          </div>
+        </div>
+        <ul className="grid gap-x-6 gap-y-7 sm:grid-cols-2">
+          {pts.map(([I, t, d]) => (
+            <li key={t} className="flex gap-3.5">
+              <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary"><I className="size-5" /></span>
+              <div><h3 className="font-bold text-navy">{t}</h3><p className="mt-1 text-sm text-muted-foreground">{d}</p></div>
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   )
 }
@@ -352,7 +389,7 @@ function BookingFlow({ carId, trip: initTrip, onClose, onTrip }) {
           </div>
 
           <aside className="hidden border-l bg-muted/40 p-6 md:block">
-            <CarArt body={c.body} color={c.color} title={c.name} className="w-full" />
+            <CarPic car={c} className="w-full" photoClass="aspect-[16/10] w-full" />
             <p className="mt-2 font-bold text-navy">{c.name} {c.year}</p>
             <p className="text-xs text-muted-foreground">{c.seats} tempat duduk · {c.bags} beg · {c.trans}</p>
             <Separator className="my-4" />
@@ -432,18 +469,11 @@ function Lookup() {
 }
 
 function Faq() {
-  const q = [
-    ['Dokumen apa yang perlu?', 'IC, lesen memandu dan bil air atau api. Kalau pelajar, sertakan kad pelajar. Semua boleh upload terus masa tempah.'],
-    ['Bila deposit dipulangkan?', `Dalam ${BIZ.refundDays} hari bekerja selepas kereta dipulangkan. Denda minyak, lewat atau lain-lain ditolak dari deposit.`],
-    ['Kalau saya batal tempahan?', `Deposit ${rm(BIZ.deposit)} tidak dipulangkan jika tempahan dibatalkan.`],
-    ['Boleh tambah hari?', 'Boleh, maklumkan sebelum tamat sewa. Tak boleh kalau kereta dah ditempah orang lain pada tarikh tu. Bayaran tambahan ditransfer terus lepas setuju.'],
-    ['Kalau pulang awal, ada refund?', 'Tiada pemulangan duit sewa jika kereta dipulangkan lebih awal dari waktu dalam perjanjian.'],
-    ['Boleh hantar kereta ke rumah atau kolej?', 'Boleh. Caj hantar berlainan ikut kawasan, kami maklumkan melalui WhatsApp sebelum sahkan.'],
-  ]
+  const q = FAQ
   return (
     <section id="faq" className="scroll-mt-28 border-t bg-secondary/40">
       <div className="mx-auto max-w-3xl px-5 py-20">
-        <h2 className="text-center text-3xl font-extrabold tracking-tight text-navy">Soalan lazim</h2>
+        <h2 className="text-center text-3xl font-extrabold tracking-tight text-navy">Soalan lazim sewa kereta Puncak Alam</h2>
         <div className="mt-8 divide-y rounded-xl border bg-white">
           {q.map(([t, a]) => <details key={t} className="group p-5"><summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold">{t}<span className="text-xl leading-none text-primary transition group-open:rotate-45">+</span></summary><p className="mt-3 text-sm text-muted-foreground">{a}</p></details>)}
         </div>
@@ -456,11 +486,12 @@ function Footer() {
   return (
     <footer className="bg-navy text-white">
       <div className="mx-auto flex max-w-6xl flex-col gap-6 px-5 py-10 md:flex-row md:items-center md:justify-between">
-        <div><Logo light /><p className="mt-3 text-sm text-white/60">Kereta sewa harian di {BIZ.area} dan kawasan sekitar.</p></div>
-        <div className="space-y-1.5 text-sm text-white/70">
+        <div><Logo light /><p className="mt-3 max-w-sm text-sm text-white/60">Kereta sewa {BIZ.area}: {MODELS}. Unlimited KM, deposit {rm(BIZ.deposit)}.</p></div>
+        <address className="space-y-1.5 text-sm not-italic text-white/70">
+          <p className="flex items-center gap-2"><MapPin className="size-4" />{BIZ.address}</p>
           <p className="flex items-center gap-2"><Phone className="size-4" /><a className="hover:text-white" href={`tel:+${BIZ.wa}`}>{BIZ.phone}</a></p>
           <p className="flex items-center gap-2"><MessageCircle className="size-4" /><a className="hover:text-white" href={ask()} target="_blank" rel="noopener">WhatsApp kami</a></p>
-        </div>
+        </address>
       </div>
       <div className="border-t border-white/10 py-4 text-center text-xs text-white/50">© {new Date().getFullYear()} {BIZ.name}</div>
     </footer>
@@ -472,7 +503,7 @@ export default function Customer() {
   const [pick, setPick] = useState(null)
   const search = () => { const e = tripError(trip); if (e) return toast.error(e); document.getElementById('kereta')?.scrollIntoView({ behavior: 'smooth' }) }
   return (<>
-    <Header /><Hero trip={trip} setTrip={setTrip} onSearch={search} /><Fleet trip={trip} onPick={setPick} /><HowItWorks /><Terms /><Lookup /><Faq /><Footer />
+    <Header /><Hero trip={trip} setTrip={setTrip} onSearch={search} /><Fleet trip={trip} onPick={setPick} /><WhyLZR /><HowItWorks /><Terms /><Lookup /><Faq /><Footer />
     {pick && <BookingFlow carId={pick} trip={trip} onTrip={setTrip} onClose={() => setPick(null)} />}
     <a href={ask()} target="_blank" rel="noopener" aria-label="WhatsApp LZR"
       className="fixed right-4 bottom-6 z-30 grid size-14 place-items-center rounded-full bg-[#25D366] text-white shadow-lg transition hover:scale-105"><MessageCircle className="size-7" /></a>
