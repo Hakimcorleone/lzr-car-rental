@@ -71,20 +71,33 @@ function TripFields({ trip, setTrip, full, idp = 't' }) {
 function Hero({ trip, setTrip, onSearch }) {
   return (
     <section id="top" className="relative overflow-hidden bg-navy text-white">
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,oklch(0.5_0.19_27/.5),transparent_60%)]" />
-      <div className="absolute top-24 -right-16 hidden w-[560px] lg:block xl:right-0"><CarArt body="sedan" color="#ef3b3b" title="Kereta LZR" /></div>
-      <div className="relative mx-auto max-w-6xl px-5 pt-16 pb-10 md:pt-24">
-        <div className="max-w-xl">
-          <Badge className="mb-5 border-white/20 bg-white/10 text-white"><MapPin />Puncak Alam & kawasan sekitar</Badge>
-          <h1 className="text-4xl font-extrabold leading-[1.06] tracking-tight md:text-[56px]">Kereta sewa Puncak Alam.</h1>
-          <p className="mt-5 text-lg text-white/75">Tengok kereta yang kosong ikut tarikh anda, tempah online dan upload dokumen terus dari telefon. Tak perlu taip borang dalam WhatsApp.</p>
-          <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/80">
-            <span className="flex items-center gap-2"><Wallet className="size-4 text-sun" />Deposit {rm(BIZ.deposit)} sahaja</span>
-            <span className="flex items-center gap-2"><GraduationCap className="size-4 text-sun" />Pelajar dialu-alukan</span>
-            <span className="flex items-center gap-2"><Truck className="size-4 text-sun" />Boleh hantar ke lokasi anda</span>
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,oklch(0.5_0.19_27/.45),transparent_55%)]" />
+      <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-black/30 to-transparent" />
+      <div className="relative mx-auto max-w-6xl px-5 pt-14 pb-10 md:pt-20">
+        <div className="grid items-center gap-8 lg:grid-cols-[1.05fr_1fr]">
+          <div>
+            <Badge className="mb-5 border-white/20 bg-white/10 text-white"><MapPin />Puncak Alam & kawasan sekitar</Badge>
+            <h1 className="text-4xl font-extrabold leading-[1.04] tracking-tight md:text-[58px]">Kereta sewa <span className="text-[oklch(0.68_0.2_27)]">Puncak Alam.</span></h1>
+            <p className="mt-5 max-w-lg text-lg text-white/75">Tengok kereta yang kosong ikut tarikh anda, tempah online dan upload dokumen terus dari telefon. Tak perlu taip borang dalam WhatsApp.</p>
+            <div className="mt-7 flex flex-wrap gap-2">
+              {[[Wallet, `Deposit ${rm(BIZ.deposit)} sahaja`], [GraduationCap, 'Pelajar dialu-alukan'], [Truck, 'Hantar ke lokasi anda']].map(([I, t]) => (
+                <span key={t} className="flex items-center gap-2 rounded-full border border-white/12 bg-white/[.06] px-3.5 py-1.5 text-sm font-medium text-white/90"><I className="size-4 text-sun" />{t}</span>
+              ))}
+            </div>
+          </div>
+          <div className="relative hidden md:block" aria-hidden="true">
+            <div className="absolute inset-x-6 top-1/2 h-40 -translate-y-1/2 rounded-full bg-[oklch(0.56_0.21_27/.35)] blur-3xl" />
+            <div className="absolute right-0 top-[50%] w-[34%] space-y-2.5">
+              {[100, 72, 88].map((w, i) => <div key={i} className="ml-auto h-2.5 -skew-x-[30deg] rounded-sm bg-[oklch(0.6_0.21_27)]" style={{ width: `${w}%`, opacity: 0.85 - i * 0.22, marginRight: `${i * 6}%` }} />)}
+            </div>
+            <CarArt body="sedan" color="#e11d2a" title="Kereta LZR" className="relative w-[86%] drop-shadow-2xl" />
+            <div className="absolute -top-6 right-0 flex items-center gap-3 rounded-xl bg-white px-4 py-3 text-navy shadow-xl">
+              <span className="grid size-9 place-items-center rounded-lg bg-emerald-50 text-emerald-600"><CheckCircle2 className="size-5" /></span>
+              <div className="text-sm leading-tight"><p className="font-bold">Deposit {rm(BIZ.deposit)}</p><p className="text-xs text-muted-foreground">Dipulangkan dalam {BIZ.refundDays} hari bekerja</p></div>
+            </div>
           </div>
         </div>
-        <Card className="mt-10 border-white/10 bg-white text-foreground shadow-2xl lg:mt-16">
+        <Card className="mt-10 border-white/10 bg-white text-foreground shadow-2xl lg:mt-14">
           <CardContent className="p-4 sm:p-5">
             <form onSubmit={(e) => { e.preventDefault(); onSearch() }} className="grid gap-3 lg:grid-cols-[1fr_auto] lg:items-end">
               <TripFields trip={trip} setTrip={setTrip} idp="s" />
@@ -103,7 +116,8 @@ function Fleet({ trip, onPick }) {
   const err = tripError(trip); const p = at(trip.pDate, trip.pTime), r = at(trip.rDate, trip.rTime)
   const list = useMemo(() => cars.map((c) => ({ c, free: !err && db.isFree(c.id, p, r) }))
     .filter(({ c }) => cat === 'Semua' || c.cat === cat).sort((a, b) => b.free - a.free || a.c.daily - b.c.daily), [cars, bookings, cat, p, r, err])
-  const freeCount = list.filter((x) => x.free).length
+  const avail = err ? list : list.filter((x) => x.free), taken = err ? [] : list.filter((x) => !x.free)
+  const freeCount = avail.length
   const days = !err && fmtDays(quote(req(cars[0].id, trip)))
   return (
     <section id="kereta" className="scroll-mt-28 mx-auto max-w-6xl px-5 py-20">
@@ -117,30 +131,53 @@ function Fleet({ trip, onPick }) {
           {['Semua', ...CATS].map((x) => <Button key={x} size="sm" variant={cat === x ? 'default' : 'outline'} onClick={() => setCat(x)} aria-pressed={cat === x}>{x}</Button>)}
         </div>
       </div>
+      {!avail.length && <p className="rounded-xl border border-dashed p-8 text-center text-muted-foreground">Tiada kereta {cat === 'Semua' ? '' : cat + ' '}kosong pada tarikh ni. Cuba tukar tarikh, atau <a className="font-semibold text-primary underline" href={ask(`Salam, ada kereta kosong ${fmtDT(p)} hingga ${fmtDT(r)}?`)} target="_blank" rel="noopener">tanya kami di WhatsApp</a>.</p>}
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {list.map(({ c, free }) => {
+        {avail.map(({ c }) => {
           const q = !err && quote(req(c.id, trip))
           return (
-            <Card key={c.id} className={cn('flex flex-col overflow-hidden transition', free ? 'hover:-translate-y-0.5 hover:shadow-md' : 'opacity-60')}>
-              <div className="relative bg-gradient-to-b from-slate-100 to-white px-6 pt-6"><CarArt body={c.body} color={c.color} title={c.name} className="w-full" />
-                <Badge variant="secondary" className="absolute left-3 top-3 bg-white">{c.cat}</Badge></div>
-              <CardContent className="flex flex-1 flex-col pt-3">
-                <h3 className="text-lg font-bold text-navy">{c.name} <span className="font-medium text-muted-foreground">{c.year}</span></h3>
+            <Card key={c.id} className="group flex flex-col overflow-hidden transition hover:-translate-y-0.5 hover:shadow-lg">
+              <div className="relative bg-[radial-gradient(ellipse_at_50%_90%,#e2e8f0,#f8fafc_70%)] px-6 pt-8 pb-1">
+                <CarArt body={c.body} color={c.color} title={c.name} className="w-full transition duration-300 group-hover:scale-[1.03]" />
+                <Badge variant="secondary" className="absolute left-3 top-3 bg-white">{c.cat}</Badge>
+                {!err && <Badge variant="ok" className="absolute right-3 top-3"><Check />Kosong</Badge>}
+              </div>
+              <CardContent className="flex flex-1 flex-col pt-4">
+                <div className="flex items-baseline justify-between gap-2">
+                  <h3 className="text-lg font-bold text-navy">{c.name} <span className="font-medium text-muted-foreground">{c.year}</span></h3>
+                  <p className="shrink-0 text-lg font-extrabold text-navy">{rm(c.daily)}<span className="text-xs font-semibold text-muted-foreground">/hari</span></p>
+                </div>
                 <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs font-medium text-muted-foreground">
-                  <span className="flex items-center gap-1"><Users className="size-3.5" />{c.seats} tempat duduk</span>
+                  <span className="flex items-center gap-1"><Users className="size-3.5" />{c.seats} orang</span>
                   <span className="flex items-center gap-1"><Briefcase className="size-3.5" />{c.bags} beg</span>
                   <span className="flex items-center gap-1"><Car className="size-3.5" />{c.trans}</span>
+                  <span className="flex items-center gap-1"><Clock className="size-3.5" />½ hari {rm(c.half)}</span>
                 </div>
-                <div className="mt-auto flex items-end justify-between gap-3 pt-5">
-                  <div><p className="text-2xl font-extrabold text-navy">{rm(c.daily)}<span className="text-sm font-semibold text-muted-foreground"> /hari</span></p>
-                    <p className="text-xs text-muted-foreground">Separuh hari {rm(c.half)}{q && ` · jumlah ${rm(q.total)}`}</p></div>
-                  <Button disabled={!free} onClick={() => onPick(c.id)}>{free ? 'Pilih' : c.status !== 'active' ? 'Tak tersedia' : 'Penuh'}</Button>
+                <div className="mt-auto pt-5">
+                  <div className="flex items-center justify-between gap-3 rounded-lg bg-secondary/70 py-2 pl-3 pr-2">
+                    <div className="leading-tight">{q ? <><p className="text-xs text-muted-foreground">Jumlah {fmtDays(q)}</p><p className="text-lg font-extrabold text-navy">{rm(q.total)}</p></> : <p className="text-sm text-muted-foreground">Pilih tarikh untuk harga</p>}</div>
+                    <Button onClick={() => onPick(c.id)}>Pilih<ArrowRight /></Button>
+                  </div>
                 </div>
               </CardContent>
             </Card>
           )
         })}
       </div>
+      {taken.length > 0 && (
+        <div className="mt-10">
+          <h3 className="text-sm font-bold text-navy">Tak kosong pada tarikh ni <span className="font-medium text-muted-foreground">({taken.length})</span></h3>
+          <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+            {taken.map(({ c }) => (
+              <div key={c.id} className="flex items-center gap-3 rounded-xl border bg-white p-2.5 pr-3">
+                <CarArt body={c.body} color={c.color} title={c.name} className="w-20 shrink-0 opacity-60 grayscale-[.4]" />
+                <div className="min-w-0 flex-1 leading-tight"><p className="truncate text-sm font-semibold text-navy">{c.name}</p><p className="text-xs text-muted-foreground">{rm(c.daily)}/hari</p></div>
+                <span className="text-xs font-semibold text-muted-foreground">{c.status !== 'active' ? 'Servis' : 'Penuh'}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       <p className="mt-6 text-sm text-muted-foreground">Separuh hari: sampai 12 jam. Deposit {rm(BIZ.deposit)} dibayar masa tempah dan dikembalikan dalam {BIZ.refundDays} hari bekerja selepas kereta dipulangkan. Harga sewa ialah contoh untuk demo.</p>
     </section>
   )

@@ -5,7 +5,7 @@ import { BIZ, FUEL, fmtDays, rm } from '@/store'
 // LZR's own logo (white background), so on dark sections it sits on a white tile.
 export function Logo({ className, light }) {
   return (
-    <a href="#top" aria-label={BIZ.name} className={cn('flex shrink-0 items-center', light && 'rounded-lg bg-white px-2 py-1.5', className)}>
+    <a href="#top" aria-label={BIZ.name} className={cn('shrink-0 items-center', light ? 'inline-flex rounded-lg bg-white px-2.5 py-1.5' : 'flex', className)}>
       <img src="./lzr-logo.png" alt={BIZ.name} className="h-12 w-auto" width="106" height="48" />
     </a>
   )

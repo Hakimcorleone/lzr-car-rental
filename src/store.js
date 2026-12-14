@@ -105,7 +105,7 @@ export function receiptSvg(ref, amount) {
 }
 
 /* ---------- seed data ---------- */
-const KEY = 'lzr-v3'
+const KEY = 'lzr-v4'
 function seed() {
   let r = 7; const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647)
   const pick = (a) => a[Math.floor(rnd() * a.length)]
@@ -191,8 +191,8 @@ function seed() {
   mk('c4', at(0, '15:00'), at(2, '15:00'), 3, 'confirmed', { notes: 'Ambil sendiri, datang dengan suami' })
   mk('c3', at(1, '08:00'), at(3, '08:00'), 6, 'confirmed', { pickupLoc: 'delivery', address: 'Kolej Kediaman Pelajar, Puncak Alam (pintu utama)', deliveryFee: 1000, destination: 'Melaka' })
   mk('c1', at(1, '10:00'), at(1, '20:00'), 8, 'pending', { created: at(0, '07:40'), destination: 'Shah Alam' })
-  mk('c8', at(2, '09:00'), at(5, '09:00'), 1, 'pending', { pickupLoc: 'delivery', address: 'Kolej Kediaman Pelajar, Puncak Alam', created: at(0, '08:15'), destination: 'Balik kampung, Kota Bharu' })
-  mk('c10', at(3, '11:00'), at(6, '11:00'), 9, 'confirmed', { notes: 'Bawa keluarga 7 orang' })
+  mk('c8', at(3, '14:00'), at(6, '14:00'), 1, 'pending', { pickupLoc: 'delivery', address: 'Kolej Kediaman Pelajar, Puncak Alam', created: at(0, '08:15'), destination: 'Balik kampung, Kota Bharu' })
+  mk('c10', at(4, '11:00'), at(7, '11:00'), 9, 'confirmed', { notes: 'Bawa keluarga 7 orang' })
   mk('c5', at(5, '10:00'), at(12, '10:00'), 7, 'confirmed')
   mk('c7', at(8, '14:00'), at(10, '14:00'), 4, 'pending', { created: at(-1, '21:05') })
   mk('c1', at(4, '09:00'), at(5, '09:00'), 3, 'cancelled')
