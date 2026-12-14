@@ -7,7 +7,7 @@ import { Input, Label, NativeSelect } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { toast } from '@/components/ui/toast'
 import { cn } from '@/lib/utils'
-import { CATS, STATUS, addDays, carAlerts, carOf, db, earned, fmtD, fmtDT, fmtIC, fmtT, iso, isOverdue, messages, rm, today, useDB, utilisation, waLink } from '@/store'
+import { BIZ, CATS, STATUS, addDays, carAlerts, carOf, db, earned, fmtD, fmtDT, fmtDays, fmtIC, fmtT, iso, isOverdue, rm, today, useDB, utilisation, waLink } from '@/store'
 import { CarArt } from '@/components/CarArt'
 import { Logo, Stat } from '@/components/shared'
 import { BookingDialog } from '@/components/ops'
@@ -30,6 +30,8 @@ function Dashboard({ open, go }) {
   const alerts = [
     ...overdue.map((b) => ['danger', `${carOf(b.carId).name} (${carOf(b.carId).plate}) lewat pulang sejak ${fmtT(b.returnAt)}`, () => open(b.id), b.cust.name]),
     ...pending.map((b) => ['warn', `${b.id} tunggu semakan dokumen dan resit`, () => open(b.id), `${carOf(b.carId).name} · ${fmtDT(b.pickupAt)}`]),
+    ...bookings.filter((b) => b.q.feeTbc && ['pending', 'confirmed'].includes(b.status)).map((b) => ['warn', `${b.id}: tetapkan caj hantar`, () => open(b.id), b.address]),
+    ...bookings.filter((b) => b.depositStatus === 'due').map((b) => [b.ret.refundBy < t ? 'danger' : 'warn', `Pulangkan deposit ${rm(b.ret.refund)} kepada ${b.cust.name.split(' ').slice(0, 2).join(' ')}`, () => open(b.id), `${b.id} · sebelum ${fmtD(b.ret.refundBy)}`]),
     ...cars.flatMap((c) => carAlerts(c).map(([tone, msg]) => [tone, `${c.name} ${c.plate}: ${msg}`, () => go('fleet')])),
   ]
   return (
@@ -89,7 +91,7 @@ function Bookings({ open, filter, setFilter }) {
                 <td className="px-4 py-3"><p className="font-semibold">{b.id}</p><p className="text-xs text-muted-foreground">{fmtD(b.created)}</p></td>
                 <td className="px-4 py-3"><p className="flex items-center gap-1.5 font-semibold">{b.cust.name}{db.blacklisted(b.cust.ic) && <Ban className="size-3.5 text-red-600" aria-label="Senarai hitam" />}</p><p className="text-xs text-muted-foreground">+{b.cust.phone}</p></td>
                 <td className="px-4 py-3"><p>{c.name}</p><p className="text-xs text-muted-foreground">{c.plate}</p></td>
-                <td className="px-4 py-3"><p>{fmtDT(b.pickupAt)}</p><p className="text-xs text-muted-foreground">hingga {fmtDT(b.returnAt)} · {b.q.days} hari</p></td>
+                <td className="px-4 py-3"><p>{fmtDT(b.pickupAt)}</p><p className="text-xs text-muted-foreground">hingga {fmtDT(b.returnAt)} · {fmtDays(b.q)}</p></td>
                 <td className="px-4 py-3 font-semibold tabular-nums">{rm(b.q.total)}</td>
                 <td className="px-4 py-3"><div className="flex flex-col gap-1"><Badge variant={b.status}>{STATUS[b.status]}</Badge>{isOverdue(b) && <Badge variant="danger">Lewat</Badge>}</div></td>
               </tr>) })}
@@ -160,16 +162,16 @@ function Timeline({ open }) {
   )
 }
 
-const blankCar = { name: '', plate: '', year: new Date().getFullYear(), cat: 'Sedan', body: 'sedan', color: '#cbd5e1', seats: 5, bags: 2, trans: 'Auto', fuel: 'Petrol', daily: 15000, deposit: 20000, mileage: 0, serviceAt: 10000, roadtax: addDays(365), insurance: addDays(365), status: 'active', note: '' }
+const blankCar = { name: '', plate: '', year: new Date().getFullYear(), cat: 'Sedan', body: 'sedan', color: '#cbd5e1', seats: 5, bags: 2, trans: 'Auto', fuel: 'Petrol', daily: 15000, half: 9000, mileage: 0, serviceAt: 10000, roadtax: addDays(365), insurance: addDays(365), status: 'active', note: '' }
 const BODY = { Hatchback: 'hatch', Sedan: 'sedan', MPV: 'mpv', SUV: 'suv', Van: 'van' }
 function CarDialog({ car, onClose }) {
-  const [f, setF] = useState(() => ({ ...car, daily: car.daily / 100, deposit: car.deposit / 100 }))
+  const [f, setF] = useState(() => ({ ...car, daily: car.daily / 100, half: car.half / 100 }))
   const up = (p) => setF((x) => ({ ...x, ...p }))
   const save = () => {
-    if (!f.name.trim() || !f.plate.trim()) return toast('Isi model dan no. plat')
-    const c = { ...f, name: f.name.trim(), plate: f.plate.trim().toUpperCase(), daily: Math.round(+f.daily * 100), deposit: Math.round(+f.deposit * 100), mileage: +f.mileage, serviceAt: +f.serviceAt, seats: +f.seats, bags: +f.bags, year: +f.year }
+    if (!f.name.trim() || !f.plate.trim()) return toast.error('Isi model dan no. plat')
+    const c = { ...f, name: f.name.trim(), plate: f.plate.trim().toUpperCase(), daily: Math.round(+f.daily * 100), half: Math.round(+f.half * 100), mileage: +f.mileage, serviceAt: +f.serviceAt, seats: +f.seats, bags: +f.bags, year: +f.year }
     const ok = car.id ? db.updateCar(car.id, c) : db.addCar(c)
-    if (!ok) return toast('Tak dapat simpan'); toast(car.id ? 'Kereta dikemas kini' : 'Kereta ditambah'); onClose()
+    if (!ok) return toast.error('Tak dapat simpan'); toast(car.id ? 'Kereta dikemas kini' : 'Kereta ditambah'); onClose()
   }
   const F = ({ k, l, type = 'text', ...p }) => <div className="space-y-1.5"><Label htmlFor={'c-' + k} className="text-xs text-muted-foreground">{l}</Label><Input id={'c-' + k} type={type} value={f[k]} onChange={(e) => up({ [k]: e.target.value })} {...p} /></div>
   return (
@@ -181,7 +183,7 @@ function CarDialog({ car, onClose }) {
           {F({ k: 'name', l: 'Model' })}{F({ k: 'plate', l: 'No. plat' })}{F({ k: 'year', l: 'Tahun', type: 'number' })}
           <div className="space-y-1.5"><Label htmlFor="c-cat" className="text-xs text-muted-foreground">Jenis</Label><NativeSelect id="c-cat" value={f.cat} onChange={(e) => up({ cat: e.target.value, body: BODY[e.target.value] })}>{CATS.map((x) => <option key={x}>{x}</option>)}</NativeSelect></div>
           {F({ k: 'seats', l: 'Tempat duduk', type: 'number' })}{F({ k: 'bags', l: 'Beg', type: 'number' })}
-          {F({ k: 'daily', l: 'Harga sehari (RM)', type: 'number', min: 0 })}{F({ k: 'deposit', l: 'Deposit (RM)', type: 'number', min: 0 })}{F({ k: 'mileage', l: 'Mileage (km)', type: 'number' })}
+          {F({ k: 'daily', l: 'Harga sehari (RM)', type: 'number', min: 0 })}{F({ k: 'half', l: 'Separuh hari (RM)', type: 'number', min: 0 })}{F({ k: 'mileage', l: 'Mileage (km)', type: 'number' })}
           {F({ k: 'serviceAt', l: 'Servis seterusnya (km)', type: 'number' })}{F({ k: 'roadtax', l: 'Roadtax tamat', type: 'date' })}{F({ k: 'insurance', l: 'Insurans tamat', type: 'date' })}
           <div className="space-y-1.5"><Label htmlFor="c-st" className="text-xs text-muted-foreground">Status</Label><NativeSelect id="c-st" value={f.status} onChange={(e) => up({ status: e.target.value })}><option value="active">Boleh disewa</option><option value="maintenance">Dalam servis</option></NativeSelect></div>
           <div className="sm:col-span-2">{F({ k: 'note', l: 'Nota servis', placeholder: 'Contoh: tukar tayar' })}</div>
@@ -257,7 +259,7 @@ function Customers({ open }) {
             <td className="px-4 py-3 tabular-nums">{c.n}</td>
             <td className="px-4 py-3 font-semibold tabular-nums">{rm(c.spent)}</td>
             <td className="px-4 py-3"><button className="text-primary hover:underline" onClick={() => open(c.lastId)}>{c.lastId}</button><p className="text-xs text-muted-foreground">{fmtD(c.last)}</p></td>
-            <td className="px-4 py-3"><div className="flex justify-end gap-1.5"><Button size="sm" variant="whatsapp" href={waLink(c.phone, `Salam ${c.name.split(' ')[0]}, ni ${'LZR Car Rental'}.`)} target="_blank" rel="noopener" aria-label={`WhatsApp ${c.name}`}><MessageCircle /></Button>
+            <td className="px-4 py-3"><div className="flex justify-end gap-1.5"><Button size="sm" variant="whatsapp" href={waLink(c.phone, `Salam ${c.name.split(' ')[0]}, ni ${BIZ.name}.`)} target="_blank" rel="noopener" aria-label={`WhatsApp ${c.name}`}><MessageCircle /></Button>
               <Button size="sm" variant={blacklist[c.ic] ? 'outline' : 'ghost'} className={blacklist[c.ic] ? '' : 'text-destructive'} onClick={() => toggle(c)}><Ban />{blacklist[c.ic] ? 'Buang' : 'Senarai hitam'}</Button></div></td>
           </tr>))}</tbody>
       </table></div>
@@ -280,7 +282,7 @@ function Reports() {
   const carMax = Math.max(...byCar.map((x) => x.v), 1)
   const total = thisM.reduce((a, b) => a + earned(b), 0)
   const avgDays = thisM.length ? thisM.reduce((a, b) => a + b.q.days, 0) / thisM.length : 0
-  const cdw = thisM.length ? thisM.filter((b) => b.addons.includes('cdw')).length / thisM.length : 0
+  const students = thisM.length ? thisM.filter((b) => b.cust.student).length / thisM.length : 0
   const mLabel = (m, o = { month: 'short' }) => new Date(m + '-01T00:00').toLocaleDateString('ms-MY', o)
   return (
     <div className="space-y-6">
@@ -288,7 +290,7 @@ function Reports() {
         <Stat icon={Wallet} label={`Hasil ${mLabel(cur, { month: 'long' })}`} value={rm(total)} tone="bg-emerald-100 text-emerald-700" />
         <Stat icon={ClipboardList} label="Tempahan bulan ni" value={thisM.length} tone="bg-sky-100 text-sky-700" />
         <Stat icon={Clock} label="Purata hari sewa" value={avgDays.toFixed(1)} tone="bg-violet-100 text-violet-700" />
-        <Stat icon={Users} label="Ambil CDW" value={`${Math.round(cdw * 100)}%`} tone="bg-amber-100 text-amber-700" />
+        <Stat icon={Users} label="Tempahan pelajar" value={`${Math.round(students * 100)}%`} tone="bg-amber-100 text-amber-700" />
       </div>
       <Card><CardContent>
         <h2 className="font-bold text-navy">Hasil 6 bulan</h2><p className="text-xs text-muted-foreground">Ikut bulan ambil kereta, termasuk caj tambahan. Bulan ni dikira setakat hari ini.</p>

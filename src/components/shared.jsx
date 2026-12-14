@@ -1,12 +1,12 @@
 import { CheckCircle2, Upload } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { FUEL, rm } from '@/store'
+import { BIZ, FUEL, fmtDays, rm } from '@/store'
 
+// LZR's own logo (white background), so on dark sections it sits on a white tile.
 export function Logo({ className, light }) {
   return (
-    <a href="#top" className={cn('flex items-center gap-2.5', className)}>
-      <span className="grid h-9 w-12 place-items-center rounded-lg bg-primary text-[15px] font-black italic tracking-tight text-white">LZR</span>
-      <span className="leading-tight"><span className={cn('block text-[16px] font-extrabold tracking-tight', light ? 'text-white' : 'text-navy')}>LZR</span><span className={cn('block text-[10px] font-bold uppercase tracking-[.16em]', light ? 'text-white/60' : 'text-muted-foreground')}>Car Rental</span></span>
+    <a href="#top" aria-label={BIZ.name} className={cn('flex shrink-0 items-center', light && 'rounded-lg bg-white px-2 py-1.5', className)}>
+      <img src="./lzr-logo.png" alt={BIZ.name} className="h-12 w-auto" width="106" height="48" />
     </a>
   )
 }
@@ -43,14 +43,13 @@ export function FileDrop({ id, label, hint, value, onFile, onDemo, className }) 
 export function PriceLines({ q, className }) {
   return (
     <div className={cn('space-y-1.5 text-sm', className)}>
-      <Row l={`Sewa ${q.days} hari × ${rm(q.daily)}`} v={rm(q.rental)} />
-      {q.longOff > 0 && <Row l={`Diskaun sewa panjang ${q.longPct}%`} v={'−' + rm(q.longOff)} good />}
-      {q.promoOff > 0 && <Row l={q.promoLabel} v={'−' + rm(q.promoOff)} good />}
-      {q.extras.map((x) => <Row key={x.id} l={x.name} v={rm(x.amount)} muted />)}
-      {q.fees.map((x) => <Row key={x.name} l={x.name} v={rm(x.amount)} muted />)}
+      {q.full > 0 && <Row l={`Sewa ${q.full} hari × ${rm(q.daily)}`} v={rm(q.full * q.daily)} />}
+      {q.half > 0 && <Row l="Separuh hari (sampai 12 jam)" v={rm(q.halfRate)} />}
+      {q.fees.map((x) => <Row key={x.name} l={x.name} v={x.tbc ? 'Ikut kawasan' : rm(x.amount)} muted />)}
     </div>
   )
 }
+export const daysLabel = fmtDays
 function Row({ l, v, good, muted }) {
   return <div className={cn('flex justify-between gap-4', muted && 'text-muted-foreground', good && 'text-emerald-700')}><span>{l}</span><span className="shrink-0 font-semibold tabular-nums">{v}</span></div>
 }

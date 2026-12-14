@@ -5,7 +5,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { NativeSelect } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
-import { addDays, carOf, fmtD, fmtT, isOverdue, loc, mapsLink, messages, today, useDB, waLink } from '@/store'
+import { addDays, carOf, fmtD, fmtT, isOverdue, mapsLink, messages, today, useDB, waLink, where } from '@/store'
 import { Logo } from '@/components/shared'
 import { CarArt } from '@/components/CarArt'
 import { BookingDialog, STAFF } from '@/components/ops'
@@ -24,7 +24,7 @@ function Job({ kind, b, open }) {
           <p className="truncate text-sm text-muted-foreground">{b.cust.name}</p>
         </div>
       </div>
-      <p className="mt-3 flex items-start gap-2 text-sm"><MapPin className="mt-0.5 size-4 shrink-0 text-muted-foreground" />{place === 'delivery' ? b.address : loc(place).name}</p>
+      <p className="mt-3 flex items-start gap-2 text-sm"><MapPin className="mt-0.5 size-4 shrink-0 text-muted-foreground" />{where(b, place)}</p>
       {b.notes && <p className="mt-2 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">Nota: {b.notes}</p>}
       <div className="mt-3 flex flex-wrap gap-2">
         <Button size="sm" onClick={() => open(b.id)}>{kind === 'out' ? <><KeyRound />Serah kereta</> : <><Undo2 />Terima pulang</>}</Button>
@@ -52,7 +52,7 @@ export default function Staff() {
       </header>
       <main className="mx-auto max-w-xl space-y-4 px-5 py-6">
         <div className="flex items-end gap-3">
-          <div className="mr-auto"><h1 className="text-2xl font-extrabold text-navy">Salam, {me}</h1><p className="text-sm text-muted-foreground">{outs.length} serahan · {ins.length} pulangan {day === 0 ? 'hari ini' : 'esok'}</p></div>
+          <div className="mr-auto"><h1 className="text-2xl font-extrabold text-navy">Salam, {me}</h1><p className="text-sm text-muted-foreground">{outs.length} serahan · {ins.length} pulangan {day === 0 ? 'hari ini' : 'esok'}{overdue.length > 0 && ` · ${overdue.length} lewat`}</p></div>
           <NativeSelect aria-label="Nama staf" value={me} onChange={(e) => { setMe(e.target.value); localStorage.setItem('lzr-staff', e.target.value) }} className="w-auto">{STAFF.map((s) => <option key={s}>{s}</option>)}</NativeSelect>
         </div>
         <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
